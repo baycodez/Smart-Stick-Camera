@@ -9,7 +9,7 @@ import time
 uart = UART(0, baudrate=9600, tx=Pin(0), rx=Pin(1))  # talks to HC-05
 
 buzzer = Pin(18, Pin.OUT)
-servo = PWM(Pin(26))
+servo = PWM(Pin(20))
 servo.freq(50)
 
 def set_angle(angle):
