@@ -1,0 +1,40 @@
+from machine import Pin, PWM, UART
+import time
+
+# HC-05 wiring:
+#   HC-05 VCC  -> Pico VSYS (shared with servo power - twist wires together)
+#   HC-05 GND  -> Pico GND
+#   HC-05 TXD  -> Pico GP1 (UART0 RX)
+#   HC-05 RXD  -> Pico GP0 (UART0 TX)
+uart = UART(0, baudrate=9600, tx=Pin(0), rx=Pin(1))  # talks to HC-05
+
+buzzer = Pin(18, Pin.OUT)
+servo = PWM(Pin(26))
+servo.freq(50)
+
+def set_angle(angle):
+    # Standard SG90 pulse range: 500-2500us out of a 20000us (50Hz) period
+    # duty_u16() takes a 16-bit value (0-65535), so this scales correctly
+    pulse_us = 500 + (angle / 180) * 2000
+    duty = int(pulse_us / 20000 * 65535)
+    servo.duty_u16(duty)
+
+while True:
+    if uart.any():
+        message = uart.readline()
+        if message:
+            message = message.decode().strip()
+            print("Received:", repr(message))
+
+            if message == "Clear":
+                buzzer.low()
+                set_angle(90)
+            elif message == "Blocked left":
+                buzzer.high(); time.sleep(0.2); buzzer.low()
+                set_angle(75)
+            elif message == "Blocked right":
+                buzzer.high(); time.sleep(0.2); buzzer.low()
+                set_angle(105)
+            elif message == "Entirely block":
+                buzzer.high(); time.sleep(0.5); buzzer.low()
+                set_angle(90)
